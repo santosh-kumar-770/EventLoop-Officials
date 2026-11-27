@@ -8,6 +8,8 @@ from rest_framework import status
 from apps.connections.models import Connection
 from apps.registrations.models import EventRegistration
 from apps.users.models import Profile
+from apps.authentication.serializers import RegisterSerializer
+from apps.authentication.services import AuthenticationService
 
 
 def serialize_profile(request, user):
@@ -39,7 +41,7 @@ def search_users(request):
         Q(username__icontains=query) | 
         Q(profile__major__icontains=query)
     ).exclude(id=request.user.id)[:20] # Don't show yourself
-    
+
     results = []
     for u in users:
         results.append({
@@ -109,30 +111,30 @@ def user_profile(request, user_id):
 @permission_classes([IsAuthenticated])
 def update_profile(request):
     profile, _ = Profile.objects.get_or_create(user=request.user)
-    
+
     # 1. Update standard text fields
     fields = ['bio', 'college', 'major', 'year', 'skills', 'interests', 'linkedin', 'twitter']
     for field in fields:
         if field in request.data:
             setattr(profile, field, request.data[field])
-            
+
     # 2. Handle Image Removals FIRST
     if request.data.get('remove_profile_picture') == 'true':
         if profile.profile_picture:
             profile.profile_picture.delete(save=False) # Actually deletes the file from /media/
-            
+
     if request.data.get('remove_backdrop') == 'true':
         if profile.backdrop:
             profile.backdrop.delete(save=False)
-            
+
     # 3. Handle NEW uploaded files
     if 'profile_picture' in request.FILES:
         profile.profile_picture = request.FILES['profile_picture']
     if 'backdrop' in request.FILES:
         profile.backdrop = request.FILES['backdrop']
-        
+
     profile.save()
-    
+
     # Passed 'request' into the serializer here too
     return Response({"message": "Profile updated", "profile": serialize_profile(request, request.user)})
 
@@ -140,13 +142,12 @@ def update_profile(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def register_user(request):
-    username = request.data.get('username')
-    password = request.data.get('password')
-    email = request.data.get('email', '')
-    if not username or not password:
-        return Response({"error": "Username and password are required"}, status=status.HTTP_400_BAD_REQUEST)
-    if User.objects.filter(username=username).exists():
-        return Response({"error": "Username already taken"}, status=status.HTTP_400_BAD_REQUEST)
-    user = User.objects.create_user(username=username, password=password, email=email)
-    Profile.objects.create(user=user)
-    return Response({"message": "Account created successfully"}, status=status.HTTP_201_CREATED)
+    serializer = RegisterSerializer(data=request.data)
+    if not serializer.is_valid():
+        errors = []
+        for field_errors in serializer.errors.values():
+            errors.extend(field_errors)
+        message = str(errors[0]) if errors else "Registration failed"
+        return Response({"error": message}, status=status.HTTP_400_BAD_REQUEST)
+    AuthenticationService.register_user(serializer.validated_data)
+    return Response({"message": "Account created successfully."}, status=status.HTTP_201_CREATED)

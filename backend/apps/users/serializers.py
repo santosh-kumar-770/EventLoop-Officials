@@ -17,7 +17,4 @@ class RegisterSerializer(serializers.ModelSerializer):
             password=validated_data['password']
         )
         
-        # Automatically create the profile linked to this user
-        Profile.objects.create(user=user)
-        
         return user

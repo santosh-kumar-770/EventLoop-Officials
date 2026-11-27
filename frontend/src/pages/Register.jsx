@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { GoogleLogin } from "@react-oauth/google";
 import api from "../api/axios";
 
 function Register() {
@@ -22,6 +23,22 @@ function Register() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    setError("");
+    try {
+      const res = await api.post("auth/google/", { token: credentialResponse.credential });
+      localStorage.setItem("access_token", res.data.access);
+      localStorage.setItem("refresh_token", res.data.refresh);
+      navigate("/");
+    } catch (err) {
+      setError(err.response?.data?.error || "Google sign-up failed");
+    }
+  };
+
+  const handleGoogleError = () => {
+    setError("Google sign-up failed");
   };
 
   const fields = [
@@ -104,6 +121,20 @@ function Register() {
           >
             {loading ? <><div className="spinner" />Creating account...</> : "Create Account →"}
           </button>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "20px" }}>
+            <div style={{ flex: 1, height: "1px", background: "var(--border)" }} />
+            <span style={{ fontSize: "13px", color: "var(--muted)" }}>or</span>
+            <div style={{ flex: 1, height: "1px", background: "var(--border)" }} />
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "center", marginTop: "16px" }}>
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={handleGoogleError}
+              text="signup_with"
+            />
+          </div>
 
           <div style={{ textAlign: "center", marginTop: "24px", fontSize: "14px", color: "var(--muted)" }}>
             Already have an account?{" "}

@@ -1,11 +1,39 @@
 import axios from "axios";
 
+const API_BASE_URL = "http://127.0.0.1:8000/api/";
+
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000/api/",
+  baseURL: API_BASE_URL,
 });
 
-// Attach access token to every request
+// Requests that must not use the old token or the refresh logic:
+// login, register, Google login, refresh itself, and email verify.
+const AUTH_PATHS = [
+  "auth/login/",
+  "auth/register/",
+  "auth/google/",
+  "auth/refresh/",
+  "auth/verify-email/",
+];
+
+function isAuthRequest(url) {
+  if (!url) return false;
+  return AUTH_PATHS.some((path) => url.includes(path));
+}
+
+function logoutAndGoToLogin() {
+  localStorage.removeItem("access_token");
+  localStorage.removeItem("refresh_token");
+  if (window.location.pathname !== "/login") {
+    window.location.href = "/login";
+  }
+}
+
+// Attach access token to every request, except auth requests
 api.interceptors.request.use((config) => {
+  if (isAuthRequest(config.url)) {
+    return config;
+  }
   const token = localStorage.getItem("access_token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -18,24 +46,30 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
+    if (!original) {
+      return Promise.reject(error);
+    }
 
-    // If 401 and we haven't already retried
-    if (error.response?.status === 401 && !original._retry) {
+    // Do not try to refresh for login / Google login / refresh itself.
+    // A 401 there means the login itself failed, and the error
+    // message should reach the Login page.
+    if (
+      error.response?.status === 401 &&
+      !original._retry &&
+      !isAuthRequest(original.url)
+    ) {
       original._retry = true;
 
       const refreshToken = localStorage.getItem("refresh_token");
 
       if (!refreshToken) {
-        // No refresh token — force logout
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        window.location.href = "/login";
+        logoutAndGoToLogin();
         return Promise.reject(error);
       }
 
       try {
         // Try to get a new access token
-        const res = await axios.post("http://127.0.0.1:8000/api/auth/refresh/", {
+        const res = await axios.post(`${API_BASE_URL}auth/refresh/`, {
           refresh: refreshToken,
         });
 
@@ -45,12 +79,9 @@ api.interceptors.response.use(
         // Retry the original failed request with new token
         original.headers.Authorization = `Bearer ${newAccess}`;
         return api(original);
-
       } catch (refreshError) {
         // Refresh token also expired — force logout
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        window.location.href = "/login";
+        logoutAndGoToLogin();
         return Promise.reject(refreshError);
       }
     }
