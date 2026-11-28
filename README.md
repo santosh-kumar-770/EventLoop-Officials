@@ -240,24 +240,3 @@ attaches it automatically and refreshes the token on a 401.
   last 1 day and refresh tokens last 7 days.
 - Uploaded profile pictures and other media are stored under
   `backend/media/` and are never shipped with the code.
-
-## Before selling / sharing this code
-
-Checklist for the seller, before sending a copy to anyone:
-
-- [ ] No `.env` file is in the copy (search for `.env`, `.env.bak`,
-      `db.sqlite3`, and any file holding a key before zipping).
-- [ ] No `venv/`, `node_modules/`, `dist/`, `db.sqlite3`, or `media/`
-      folder is in the copy — the buyer creates those by installing
-      and running the app.
-- [ ] The `.env.example` files contain placeholders only, no real values.
-- [ ] Any secret key or OAuth client that was ever shared in a chat,
-      screenshot, or earlier zip has been rotated / deleted and
-      replaced in your own copy.
-- [ ] The buyer has been told to create their own Google OAuth client.
-
-## Licence / sale terms
-
-Add your licence or sale terms here before selling. This README does
-not by itself grant any licence to use, resell, or redistribute
-the code.
