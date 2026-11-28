@@ -2,26 +2,41 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import api from "../api/axios";
+import { 
+  IconCompass, 
+  IconCalendar, 
+  IconUsers, 
+  IconMessageSquare, 
+  IconArrowRight 
+} from "../components/Icons";
+import StatCard from "../components/StatCard";
+import PopoutButton from "../components/PopoutButton";
+import NavButton from "../components/NavButton";
 
 function Dashboard() {
   const [data, setData] = useState(null);
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(() => {
+    try {
+      const token = localStorage.getItem("access_token");
+      if (!token) return "";
+      const decoded = jwtDecode(token);
+      return decoded.username || "";
+    } catch {
+      return "";
+    }
+  });
   const navigate = useNavigate();
 
   useEffect(() => {
     // 1. Fetch the dashboard data
     api.get("dashboard/").then(res => setData(res.data)).catch(console.error);
 
-    // 2. Bulletproof Username Fetching
+    // 2. Only fetch the username from the API if the token had no username
     try {
       const token = localStorage.getItem("access_token");
       if (token) {
         const decoded = jwtDecode(token);
-        
-        if (decoded.username) {
-          setUsername(decoded.username);
-        } else if (decoded.user_id) {
-          // Fallback: Fetch directly from API if username isn't in token
+        if (!decoded.username && decoded.user_id) {
           api.get(`users/${decoded.user_id}/`)
             .then(res => setUsername(res.data.username))
             .catch(err => console.error("Failed to fetch username", err));
@@ -32,135 +47,218 @@ function Dashboard() {
     }
   }, []);
 
-  const greeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return "Good morning";
-    if (h < 17) return "Good afternoon";
-    return "Good evening";
-  };
-
   const quickActions = [
-    { label: "Discover People", icon: "✦", desc: "Find new connections", to: "/discover", color: "var(--blue)" },
-    { label: "Browse Events", icon: "◈", desc: "See what's happening", to: "/events", color: "var(--indigo)" },
-    { label: "My Network", icon: "⬡", desc: "View connections", to: "/network", color: "var(--green)" },
-    { label: "Messages", icon: "◉", desc: "Check your inbox", to: "/messages", color: "var(--amber)" },
+    { label: "Discover People", desc: "Find people to meet", to: "/discover", icon: <IconCompass size={18} /> },
+    { label: "Browse Events", desc: "Events and meetups", to: "/events", icon: <IconCalendar size={18} /> },
+    { label: "My Network", desc: "Your connections list", to: "/network", icon: <IconUsers size={18} /> },
+    { label: "Messages", desc: "Direct conversations", to: "/messages", icon: <IconMessageSquare size={18} /> },
   ];
 
   return (
-    <div style={{ maxWidth: "1100px", margin: "0 auto", padding: "40px 28px" }}>
-
-      {/* Hero greeting */}
-      <div className="animate-fadeUp" style={{ marginBottom: "40px", position: "relative" }}>
-        <div style={{ position: "absolute", top: "-20px", right: "0", width: "200px", height: "200px", borderRadius: "50%", background: "radial-gradient(circle, rgba(79,142,247,0.06) 0%, transparent 70%)", pointerEvents: "none" }} />
-        <div className="section-label">{greeting()}</div>
-        <h1 style={{ fontSize: "36px", fontWeight: 800, marginBottom: "8px", letterSpacing: "-0.03em" }}>
-          Hey, <span style={{ background: "linear-gradient(135deg, var(--blue), var(--indigo))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>@{username || "there"}</span> 👋
+    <div className="page dashboard-neo">
+      {/* Header */}
+      <div style={{ marginBottom: "32px" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: "11px", fontWeight: 500, letterSpacing: "0.08em", color: "var(--muted)", marginBottom: "8px" }}>UNIVOICE</div>
+        <h1 style={{ fontSize: "28px", marginBottom: "4px" }}>
+          Overview
         </h1>
-        <p style={{ color: "var(--muted)", fontSize: "15px" }}>
-          Here's what's happening in your campus network
+        <p style={{ color: "var(--muted)", fontSize: "14px" }}>
+          Signed in as <span style={{ color: "var(--text)", fontFamily: "var(--font-mono)" }}>@{username || "you"}</span>
         </p>
       </div>
 
-      {/* Quick actions */}
-      <div className="animate-fadeUp-1" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "14px", marginBottom: "32px" }}>
-        {quickActions.map(({ label, icon, desc, to, color }) => (
+      {/* Stats */}
+      <div style={{ 
+        display: "grid", 
+        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", 
+        gap: "12px", 
+        marginBottom: "12px" 
+      }}>
+        <StatCard
+          label="Upcoming events"
+          value={!data ? "—" : (data.upcoming_events?.length ?? 0)}
+          subtext={!data ? "Loading..." : "Scheduled"}
+          icon={<IconCalendar size={18} />}
+          onClick={() => navigate("/events")}
+        />
+        <StatCard
+          label="Network activity"
+          value={!data ? "—" : (data.connections_activity?.length ?? 0)}
+          subtext={!data ? "Loading..." : "Recent connections"}
+          icon={<IconUsers size={18} />}
+          onClick={() => navigate("/network")}
+        />
+      </div>
+
+      {/* Quick Navigation Cards */}
+      <div style={{ 
+        display: "grid", 
+        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", 
+        gap: "12px", 
+        marginBottom: "32px" 
+      }}>
+        {quickActions.map(({ label, desc, to, icon }) => (
           <div
             key={to}
             onClick={() => navigate(to)}
+            className="card card-interactive"
             style={{
-              background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)",
-              padding: "20px", cursor: "pointer", transition: "all 0.2s", position: "relative", overflow: "hidden",
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.transform = "translateY(-3px)";
-              e.currentTarget.style.borderColor = "var(--border2)";
-              e.currentTarget.style.boxShadow = `0 8px 24px rgba(0,0,0,0.3)`;
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.transform = "translateY(0)";
-              e.currentTarget.style.borderColor = "var(--border)";
-              e.currentTarget.style.boxShadow = "none";
+              padding: "16px 20px",
+              cursor: "pointer",
             }}
           >
-            <div style={{ fontSize: "22px", marginBottom: "10px", color }}>{icon}</div>
-            <div style={{ fontWeight: 700, fontSize: "14px", marginBottom: "4px" }}>{label}</div>
-            <div style={{ fontSize: "12px", color: "var(--dim)" }}>{desc}</div>
-            <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: "2px", background: `linear-gradient(90deg, ${color}, transparent)`, opacity: 0.4 }} />
+            <div style={{ 
+              display: "flex", 
+              alignItems: "center", 
+              justifyContent: "space-between", 
+              marginBottom: "10px" 
+            }}>
+              <div style={{ color: "var(--muted)" }}>
+                {icon}
+              </div>
+              <span style={{ color: "var(--muted)" }}>
+                <IconArrowRight size={14} />
+              </span>
+            </div>
+            <div style={{ fontWeight: 500, fontSize: "14px", marginBottom: "2px", color: "var(--text)" }}>
+              {label}
+            </div>
+            <div style={{ fontSize: "12px", color: "var(--muted)" }}>
+              {desc}
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Content Grid */}
+      {/* Content Columns: Events & Activity */}
       {!data ? (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
           {[1, 2].map(i => (
-            <div key={i} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "28px", height: "260px" }}>
-              <div className="skeleton" style={{ height: "14px", width: "40%", marginBottom: "20px" }} />
-              {[1, 2, 3].map(j => <div key={j} className="skeleton" style={{ height: "52px", marginBottom: "10px", borderRadius: "10px" }} />)}
+            <div key={i} className="card" style={{ height: "260px" }}>
+              <div style={{ height: "14px", width: "35%", marginBottom: "20px", background: "var(--surface-muted)", borderRadius: "var(--radius-sm)" }} />
+              {[1, 2, 3].map(j => (
+                <div key={j} style={{ height: "48px", marginBottom: "10px", background: "var(--surface-muted)", borderRadius: "var(--radius-sm)" }} />
+              ))}
             </div>
           ))}
         </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
 
-          {/* Upcoming Events */}
-          <div className="animate-fadeUp-2" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "28px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+          {/* Upcoming Events Column */}
+          <div className="card">
+            <div style={{ 
+              display: "flex", 
+              justifyContent: "space-between", 
+              alignItems: "center", 
+              marginBottom: "16px",
+              paddingBottom: "12px",
+              borderBottom: "1px solid var(--border)"
+            }}>
               <div>
-                <div className="section-label">UPCOMING</div>
-                <h2 style={{ fontSize: "17px", fontWeight: 700 }}>Events</h2>
+                <h2 style={{ fontSize: "16px", margin: 0 }}>Upcoming Events</h2>
               </div>
-              <button onClick={() => navigate("/events")} style={{ background: "transparent", border: "none", color: "var(--blue)", fontSize: "13px", cursor: "pointer", fontWeight: 500 }}>
-                View all →
-              </button>
+              <NavButton direction="right" onClick={() => navigate("/events")}>
+                View all
+              </NavButton>
             </div>
 
             {data.upcoming_events?.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "32px 0" }}>
-                <div style={{ fontSize: "32px", marginBottom: "10px" }}>◈</div>
-                <p style={{ color: "var(--dim)", fontSize: "13px", marginBottom: "14px" }}>No upcoming events</p>
-                <button onClick={() => navigate("/events")} className="btn btn-outline-blue" style={{ fontSize: "13px", padding: "8px 16px" }}>Browse Events</button>
+              <div style={{ textAlign: "center", padding: "36px 0" }}>
+                <div style={{ color: "var(--muted)", marginBottom: "8px" }}>
+                  <IconCalendar size={24} />
+                </div>
+                <p style={{ color: "var(--muted)", fontSize: "13px", marginBottom: "16px" }}>
+                  No upcoming events scheduled
+                </p>
+                <PopoutButton
+                  variant="secondary"
+                  topText="Come on"
+                  bottomText="You can join us"
+                  onClick={() => navigate("/events")}
+                >
+                  Browse Events
+                </PopoutButton>
               </div>
             ) : (
-              (data.upcoming_events || []).map((event, i) => (
+              (data.upcoming_events || []).map((event) => (
                 <div
                   key={event.id}
                   onClick={() => navigate(`/events/${event.id}/lobby`)}
                   style={{
-                    padding: "14px 16px", background: "var(--surface2)", borderRadius: "10px", marginBottom: "10px",
-                    borderLeft: "2px solid var(--blue)", cursor: "pointer", transition: "all 0.15s",
-                    display: "flex", justifyContent: "space-between", alignItems: "center",
+                    padding: "12px 14px", 
+                    background: "var(--surface-muted)", 
+                    borderRadius: "var(--radius-sm)", 
+                    marginBottom: "8px",
+                    border: "1px solid var(--border)", 
+                    cursor: "pointer", 
+                    transition: "border-color 0.15s ease",
+                    display: "flex", 
+                    justifyContent: "space-between", 
+                    alignItems: "center",
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.background = "var(--surface3)"; e.currentTarget.style.transform = "translateX(3px)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = "var(--surface2)"; e.currentTarget.style.transform = "translateX(0)"; }}
+                  onMouseEnter={e => e.currentTarget.style.borderColor = "var(--muted)"}
+                  onMouseLeave={e => e.currentTarget.style.borderColor = "var(--border)"}
                 >
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: "14px", marginBottom: "3px" }}>{event.title}</div>
-                    {event.event_date && <div style={{ fontSize: "12px", color: "var(--dim)" }}>📅 {new Date(event.event_date).toLocaleDateString([], { month: "short", day: "numeric" })}</div>}
+                    <div style={{ fontWeight: 500, fontSize: "13px", marginBottom: "4px", color: "var(--text)" }}>
+                      {event.title}
+                    </div>
+                    {event.event_date && (
+                      <div style={{ 
+                        fontSize: "11px", 
+                        color: "var(--muted)", 
+                        fontFamily: "var(--font-mono)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px"
+                      }}>
+                        <IconCalendar size={12} />
+                        {new Date(event.event_date).toLocaleDateString([], { month: "short", day: "numeric" })}
+                      </div>
+                    )}
                   </div>
-                  <span style={{ fontSize: "11px", color: "var(--blue)", fontWeight: 600 }}>Lobby →</span>
+                  <span className="badge" style={{ color: "var(--muted)" }}>
+                    Lobby
+                  </span>
                 </div>
               ))
             )}
           </div>
 
-          {/* Connections Activity */}
-          <div className="animate-fadeUp-3" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "28px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+          {/* Activity Column */}
+          <div className="card">
+            <div style={{ 
+              display: "flex", 
+              justifyContent: "space-between", 
+              alignItems: "center", 
+              marginBottom: "16px",
+              paddingBottom: "12px",
+              borderBottom: "1px solid var(--border)"
+            }}>
               <div>
-                <div className="section-label">NETWORK</div>
-                <h2 style={{ fontSize: "17px", fontWeight: 700 }}>Activity</h2>
+                <h2 style={{ fontSize: "16px", margin: 0 }}>Network Activity</h2>
               </div>
-              <button onClick={() => navigate("/network")} style={{ background: "transparent", border: "none", color: "var(--blue)", fontSize: "13px", cursor: "pointer", fontWeight: 500 }}>
-                View all →
-              </button>
+              <NavButton direction="right" onClick={() => navigate("/network")}>
+                View all
+              </NavButton>
             </div>
 
             {data.connections_activity?.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "32px 0" }}>
-                <div style={{ fontSize: "32px", marginBottom: "10px" }}>⬡</div>
-                <p style={{ color: "var(--dim)", fontSize: "13px", marginBottom: "14px" }}>No activity yet</p>
-                <button onClick={() => navigate("/discover")} className="btn btn-outline-blue" style={{ fontSize: "13px", padding: "8px 16px" }}>Discover People</button>
+              <div style={{ textAlign: "center", padding: "36px 0" }}>
+                <div style={{ color: "var(--muted)", marginBottom: "8px" }}>
+                  <IconUsers size={24} />
+                </div>
+                <p style={{ color: "var(--muted)", fontSize: "13px", marginBottom: "16px" }}>
+                  No recent connections activity
+                </p>
+                <button 
+                  onClick={() => navigate("/discover")} 
+                  className="btn btn-secondary" 
+                  style={{ fontSize: "13px" }}
+                >
+                  Discover Connections
+                </button>
               </div>
             ) : (
               (data.connections_activity || []).map((item, i) => {
@@ -170,20 +268,51 @@ function Dashboard() {
                     key={i}
                     onClick={() => navigate(`/profile/${other?.id}`)}
                     style={{
-                      padding: "12px 16px", background: "var(--surface2)", borderRadius: "10px", marginBottom: "10px",
-                      display: "flex", alignItems: "center", gap: "12px", cursor: "pointer", transition: "all 0.15s",
+                      padding: "10px 14px", 
+                      background: "var(--surface-muted)", 
+                      borderRadius: "var(--radius-sm)", 
+                      marginBottom: "8px",
+                      border: "1px solid var(--border)",
+                      display: "flex", 
+                      alignItems: "center", 
+                      gap: "12px", 
+                      cursor: "pointer", 
+                      transition: "border-color 0.15s ease",
                     }}
-                    onMouseEnter={e => { e.currentTarget.style.background = "var(--surface3)"; }}
-                    onMouseLeave={e => { e.currentTarget.style.background = "var(--surface2)"; }}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = "var(--muted)"}
+                    onMouseLeave={e => e.currentTarget.style.borderColor = "var(--border)"}
                   >
-                    <div className="avatar" style={{ width: "34px", height: "34px", fontSize: "13px" }}>
+                    <div style={{ 
+                      width: "30px", 
+                      height: "30px", 
+                      borderRadius: "var(--radius-sm)",
+                      background: "var(--surface)",
+                      border: "1px solid var(--border)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "12px",
+                      color: "var(--muted)",
+                      flexShrink: 0
+                    }}>
                       {other?.username?.[0]?.toUpperCase() || "?"}
                     </div>
-                    <div style={{ flex: 1 }}>
-                      <span style={{ fontSize: "13px", fontWeight: 600 }}>@{other?.username}</span>
-                      <span style={{ fontSize: "13px", color: "var(--dim)" }}> connected with you</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--text)" }}>
+                        @{other?.username}
+                      </span>
+                      <span style={{ fontSize: "13px", color: "var(--muted)" }}>
+                        {" "}connected with you
+                      </span>
                     </div>
-                    <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--green)" }} />
+                    <div style={{ 
+                      width: "6px", 
+                      height: "6px", 
+                      borderRadius: "50%", 
+                      background: "var(--success)",
+                      flexShrink: 0 
+                    }} />
                   </div>
                 );
               })

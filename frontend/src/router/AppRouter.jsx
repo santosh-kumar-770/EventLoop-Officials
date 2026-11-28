@@ -14,6 +14,7 @@ import MainLayout from "../layout/MainLayout";
 import EventLobby from "../pages/EventLobby";
 import Settings from "../pages/Settings";
 import VerifyEmail from "../pages/VerifyEmail";
+import EventDetails from "../pages/EventDetails";
 
 // Protects routes — redirects to /login if not logged in
 function PrivateRoute({ children }) {
@@ -77,6 +78,9 @@ function AppRouter() {
         } />
         <Route path="/messages/:userId" element={
           <PrivateRoute><MainLayout><Chat /></MainLayout></PrivateRoute>
+        } />
+        <Route path="/events/:eventId" element={
+          <PrivateRoute><MainLayout><EventDetails /></MainLayout></PrivateRoute>
         } />
         <Route path="/events/:eventId/lobby" element={
           <PrivateRoute><MainLayout><EventLobby /></MainLayout></PrivateRoute>

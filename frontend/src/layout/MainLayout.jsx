@@ -4,10 +4,9 @@ function MainLayout({ children }) {
   return (
     <>
       <Navbar />
-
-      <div style={{ padding: "40px" }}>
+      <main style={{ flex: 1 }}>
         {children}
-      </div>
+      </main>
     </>
   );
 }

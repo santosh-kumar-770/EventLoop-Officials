@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { GoogleLogin } from "@react-oauth/google";
+import GoogleAuthButton from "../components/GoogleAuthButton";
 import api from "../api/axios";
+import { IconAlertCircle } from "../components/Icons";
+import Button from "../components/Button";
+import Input from "../components/Input";
 
 function Register() {
   const [username, setUsername] = useState("");
@@ -42,9 +45,9 @@ function Register() {
   };
 
   const fields = [
-    { label: "USERNAME", key: "username", type: "text", placeholder: "choose_a_username", value: username, set: setUsername },
-    { label: "EMAIL", key: "email", type: "email", placeholder: "you@university.edu", value: email, set: setEmail },
-    { label: "PASSWORD", key: "password", type: "password", placeholder: "••••••••", value: password, set: setPassword },
+    { label: "Username", key: "username", type: "text", placeholder: "choose_a_username", value: username, set: setUsername },
+    { label: "Email address", key: "email", type: "email", placeholder: "you@example.com", value: email, set: setEmail },
+    { label: "Password", key: "password", type: "password", placeholder: "••••••••", value: password, set: setPassword },
   ];
 
   return (
@@ -53,92 +56,127 @@ function Register() {
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      padding: "24px",
-      position: "relative",
+      padding: "32px 24px",
+      background: "var(--bg)",
     }}>
-      <div style={{ position: "fixed", top: "20%", right: "10%", width: "350px", height: "350px", borderRadius: "50%", background: "radial-gradient(circle, rgba(79,142,247,0.06) 0%, transparent 70%)", pointerEvents: "none" }} />
-      <div style={{ position: "fixed", bottom: "20%", left: "10%", width: "280px", height: "280px", borderRadius: "50%", background: "radial-gradient(circle, rgba(124,106,247,0.06) 0%, transparent 70%)", pointerEvents: "none" }} />
+      <div style={{ width: "100%", maxWidth: "400px" }}>
 
-      <div className="animate-fadeUp" style={{ width: "100%", maxWidth: "420px" }}>
-
-        {/* Logo */}
-        <div style={{ textAlign: "center", marginBottom: "40px" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "52px", height: "52px", borderRadius: "14px", background: "linear-gradient(135deg, var(--blue), var(--indigo))", marginBottom: "16px", boxShadow: "0 0 32px rgba(79,142,247,0.3)" }}>
-            <span style={{ fontSize: "22px" }}>⟳</span>
+        {/* Header / Brand */}
+        <div style={{ textAlign: "center", marginBottom: "32px" }}>
+          <div style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: "40px",
+            height: "40px",
+            borderRadius: "var(--radius-sm)",
+            border: "1px solid var(--border)",
+            background: "var(--surface)",
+            color: "var(--text)",
+            fontFamily: "var(--font-body)",
+            fontSize: "18px",
+            fontWeight: 700,
+            marginBottom: "16px",
+          }}>
+            U
           </div>
-          <h1 style={{ fontSize: "28px", fontWeight: 800, marginBottom: "6px" }}>
-            Event<span style={{ background: "linear-gradient(135deg, var(--blue), var(--indigo))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Loop</span>
+          <h1 style={{ fontSize: "24px", fontWeight: 600, color: "var(--text)", marginBottom: "6px" }}>
+            UniVoice
           </h1>
-          <p style={{ color: "var(--muted)", fontSize: "14px" }}>Your campus networking hub</p>
+          <p style={{ color: "var(--muted)", fontSize: "14px", margin: 0 }}>
+            Connect before the event starts
+          </p>
         </div>
 
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "20px", padding: "36px", boxShadow: "0 8px 48px rgba(0,0,0,0.4)" }}>
-          <h2 style={{ fontSize: "18px", fontWeight: 700, marginBottom: "6px" }}>Create your account</h2>
-          <p style={{ fontSize: "13px", color: "var(--muted)", marginBottom: "24px" }}>Join your campus community on EventLoop</p>
+        <div className="card neo-form" style={{ padding: "32px" }}>
+          <h2 style={{ fontSize: "18px", fontWeight: 600, color: "var(--text)", marginBottom: "4px" }}>
+            Create your account
+          </h2>
+          <p style={{ fontFamily: "var(--font-mono)", color: "var(--muted)", fontWeight: 600, fontSize: "13px", margin: "0 0 20px" }}>
+            Meet people at your next event
+          </p>
 
           {error && (
-            <div style={{ background: "rgba(247,95,95,0.1)", border: "1px solid rgba(247,95,95,0.2)", borderRadius: "8px", padding: "10px 14px", marginBottom: "16px", fontSize: "13px", color: "var(--red)", display: "flex", alignItems: "center", gap: "8px" }}>
-              ⚠ {error}
+            <div style={{
+              background: "rgba(229, 72, 77, 0.1)",
+              border: "1px solid var(--error)",
+              borderRadius: "var(--radius-sm)",
+              padding: "10px 14px",
+              marginBottom: "20px",
+              fontSize: "13px",
+              color: "var(--error)",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}>
+              <IconAlertCircle size={15} />
+              <span>{error}</span>
             </div>
           )}
 
           {fields.map(({ label, key, type, placeholder, value, set }) => (
-            <div key={key} style={{ marginBottom: "16px" }}>
-              <label style={{ fontSize: "12px", fontWeight: 600, color: "var(--dim)", letterSpacing: "0.5px", display: "block", marginBottom: "8px" }}>{label}</label>
-              <input
-                className="input"
-                type={type}
-                placeholder={placeholder}
-                value={value}
-                onChange={e => set(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && handleRegister()}
-              />
-            </div>
+            <Input
+              key={key}
+              label={label}
+              id={`register-${key}`}
+              type={type}
+              placeholder={placeholder}
+              value={value}
+              onChange={e => set(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && handleRegister()}
+            />
           ))}
 
-          <button
-            onClick={handleRegister}
-            disabled={loading}
+          <div style={{ marginTop: "8px" }}>
+            <Button
+              variant="primary"
+              fullWidth
+              loading={loading}
+              onClick={handleRegister}
+            >
+              {loading ? "Creating account..." : "Create Account"}
+            </Button>
+          </div>
+
+          <div
             style={{
-              width: "100%",
-              marginTop: "8px",
-              padding: "13px",
-              borderRadius: "10px",
-              border: "none",
-              background: loading ? "var(--surface2)" : "linear-gradient(135deg, var(--blue), var(--indigo))",
-              color: loading ? "var(--dim)" : "white",
-              fontSize: "15px",
-              fontWeight: 700,
-              cursor: loading ? "default" : "pointer",
-              fontFamily: "DM Sans, sans-serif",
-              transition: "all 0.2s",
-              boxShadow: loading ? "none" : "0 4px 20px rgba(79,142,247,0.3)",
               display: "flex",
               alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
+              gap: "12px",
+              margin: "20px 0",
+              color: "var(--muted)",
+              fontSize: "12px",
             }}
           >
-            {loading ? <><div className="spinner" />Creating account...</> : "Create Account →"}
-          </button>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "20px" }}>
-            <div style={{ flex: 1, height: "1px", background: "var(--border)" }} />
-            <span style={{ fontSize: "13px", color: "var(--muted)" }}>or</span>
-            <div style={{ flex: 1, height: "1px", background: "var(--border)" }} />
+            <div style={{ flex: 1, height: "3px", background: "var(--muted)", borderRadius: "5px" }} />
+            or
+            <div style={{ flex: 1, height: "3px", background: "var(--muted)", borderRadius: "5px" }} />
           </div>
 
-          <div style={{ display: "flex", justifyContent: "center", marginTop: "16px" }}>
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={handleGoogleError}
-              text="signup_with"
-            />
-          </div>
+          <GoogleAuthButton
+            text="signup_with"
+            disabled={loading}
+            onSuccess={handleGoogleSuccess}
+            onError={handleGoogleError}
+          />
 
-          <div style={{ textAlign: "center", marginTop: "24px", fontSize: "14px", color: "var(--muted)" }}>
+          <div
+            style={{
+              textAlign: "center",
+              marginTop: "24px",
+              paddingTop: "20px",
+              borderTop: "1px solid var(--border)",
+              fontSize: "13px",
+              color: "var(--muted)",
+            }}
+          >
             Already have an account?{" "}
-            <Link to="/login" style={{ color: "var(--blue)", fontWeight: 600 }}>Sign in</Link>
+            <Link
+              to="/login"
+              className="link-primary"
+            >
+              Sign in
+            </Link>
           </div>
         </div>
       </div>

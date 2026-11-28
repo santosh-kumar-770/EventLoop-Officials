@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import { getConversation, sendMessage } from "../api/messaging";
 import api from "../api/axios";
+import Button from "../components/Button";
 
 function Chat() {
   const { userId } = useParams();
@@ -18,20 +19,22 @@ function Chat() {
   try {
     const token = localStorage.getItem("access_token");
     if (token) currentUserId = jwtDecode(token).user_id;
-  } catch (e) {}
+  } catch (err) {
+  console.error("Failed to decode token", err);
+}
 
-  const fetchMessages = () => {
+useEffect(() => {
+  const loadMessages = () => {
     getConversation(userId)
       .then(res => setMessages(res.data))
       .catch(err => { if (err.response?.status === 403) navigate("/network"); });
   };
 
-  useEffect(() => {
-    api.get(`users/profile/${userId}/`).then(res => setOtherUser(res.data)).catch(() => {});
-    fetchMessages();
-    pollRef.current = setInterval(fetchMessages, 3000);
-    return () => clearInterval(pollRef.current);
-  }, [userId]);
+  api.get(`users/profile/${userId}/`).then(res => setOtherUser(res.data)).catch(err => console.error("Failed to load profile", err));
+  loadMessages();
+  pollRef.current = setInterval(loadMessages, 3000);
+  return () => clearInterval(pollRef.current);
+}, [userId, navigate]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -78,12 +81,12 @@ function Chat() {
 
       <div style={{ display: "flex", alignItems: "center", gap: "14px", padding: "20px 0 16px", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
         <button onClick={() => navigate("/messages")} style={{ background: "transparent", border: "none", color: "var(--muted)", cursor: "pointer", fontSize: "20px", padding: "4px" }}>←</button>
-        <div onClick={() => navigate(`/profile/${userId}`)} style={{ width: "40px", height: "40px", borderRadius: "50%", background: "linear-gradient(135deg, var(--blue), var(--indigo))", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "15px", color: "white", cursor: "pointer", fontFamily: "Syne, sans-serif", flexShrink: 0 }}>
+        <div onClick={() => navigate(`/profile/${userId}`)} style={{ width: "40px", height: "40px", borderRadius: "50%", background: "linear-gradient(135deg, var(--primary), var(--primary-hover))", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "15px", color: "white", cursor: "pointer", fontFamily: "Syne, sans-serif", flexShrink: 0 }}>
           {otherUser?.username?.[0]?.toUpperCase() || "?"}
         </div>
         <div onClick={() => navigate(`/profile/${userId}`)} style={{ cursor: "pointer" }}>
           <div style={{ fontWeight: 700, fontSize: "16px" }}>@{otherUser?.username || "..."}</div>
-          {otherUser?.profile?.college && <div style={{ fontSize: "12px", color: "var(--dim)", marginTop: "1px" }}>{otherUser.profile.college}</div>}
+          {otherUser?.profile?.college && <div style={{ fontSize: "12px", color: "var(--muted)", marginTop: "1px" }}>{otherUser.profile.college}</div>}
         </div>
       </div>
 
@@ -97,18 +100,18 @@ function Chat() {
 
         {groupedMessages.map((item, i) => {
           if (item.type === "date") return (
-            <div key={`date-${i}`} style={{ textAlign: "center", margin: "16px 0 8px", fontSize: "12px", color: "var(--dim)" }}>{item.label}</div>
+            <div key={`date-${i}`} style={{ textAlign: "center", margin: "16px 0 8px", fontSize: "12px", color: "var(--muted)" }}>{item.label}</div>
           );
-          
+
           const isMine = Number(item.sender) === Number(currentUserId);
           return (
             <div key={item.id} style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", marginBottom: "8px" }}>
               <div style={{ 
                 maxWidth: "72%", padding: "10px 14px", 
                 borderRadius: isMine ? "18px 18px 4px 18px" : "18px 18px 18px 4px", 
-                background: isMine ? "var(--blue)" : "var(--surface)", 
+                background: isMine ? "var(--primary)" : "var(--surface)", 
                 border: isMine ? "none" : "1px solid var(--border)", 
-                color: isMine ? "white" : "var(--text)", 
+                color: isMine ? "var(--primary-text)" : "var(--text)", 
                 fontSize: "14px", lineHeight: "1.5", wordBreak: "break-word" 
               }}>
                 {item.content}
@@ -131,10 +134,15 @@ function Chat() {
           rows={1}
           style={{ flex: 1, padding: "12px 16px", borderRadius: "12px", border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontSize: "14px", resize: "none", outline: "none" }}
         />
-        <button onClick={handleSend} disabled={!input.trim() || sending}
-          style={{ padding: "12px 20px", borderRadius: "12px", border: "none", background: input.trim() ? "var(--blue)" : "var(--surface)", color: input.trim() ? "white" : "var(--dim)", fontSize: "14px", fontWeight: 600, cursor: input.trim() ? "pointer" : "default" }}>
-          {sending ? "..." : "Send"}
-        </button>
+        <Button
+          variant="primary"
+          onClick={handleSend}
+          disabled={!input.trim() || sending}
+          loading={sending}
+          style={{ padding: "12px 20px", borderRadius: "12px" }}
+        >
+          Send
+        </Button>
       </div>
     </div>
   );

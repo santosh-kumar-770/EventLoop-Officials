@@ -33,7 +33,7 @@ function Requests() {
     <div style={{ maxWidth: "800px", margin: "0 auto", padding: "40px 32px" }}>
 
       <div style={{ marginBottom: "36px" }}>
-        <div style={{ fontSize: "13px", color: "var(--blue)", marginBottom: "8px", fontWeight: 500 }}>
+        <div style={{ fontSize: "13px", color: "var(--primary)", marginBottom: "8px", fontWeight: 500 }}>
           INBOX
         </div>
         <h1 style={{ fontSize: "32px", fontWeight: 800 }}>Connection Requests</h1>
@@ -74,7 +74,7 @@ function Requests() {
               width: "42px",
               height: "42px",
               borderRadius: "50%",
-              background: "linear-gradient(135deg, var(--blue), var(--indigo))",
+              background: "linear-gradient(135deg, var(--primary), var(--primary-hover))",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -87,19 +87,17 @@ function Requests() {
             </div>
             <div>
               <div style={{ fontWeight: 600, fontSize: "15px" }}>@{req.username}</div>
-              <div style={{ fontSize: "12px", color: "var(--dim)", marginTop: "2px" }}>wants to connect</div>
+              <div style={{ fontSize: "12px", color: "var(--muted)", marginTop: "2px" }}>wants to connect</div>
             </div>
           </div>
 
           <div style={{ display: "flex", gap: "10px" }}>
             <button
               onClick={() => handleAccept(req.connection_id)}
+              className="btn btn-primary"
               style={{
                 padding: "8px 20px",
                 borderRadius: "8px",
-                border: "none",
-                background: "linear-gradient(135deg, var(--blue), var(--indigo))",
-                color: "white",
                 fontSize: "13px",
                 fontWeight: 600,
                 cursor: "pointer",
@@ -110,12 +108,10 @@ function Requests() {
             </button>
             <button
               onClick={() => handleReject(req.connection_id)}
+              className="btn btn-ghost"
               style={{
                 padding: "8px 20px",
                 borderRadius: "8px",
-                border: "1px solid var(--border)",
-                background: "transparent",
-                color: "var(--muted)",
                 fontSize: "13px",
                 cursor: "pointer",
                 fontFamily: "DM Sans, sans-serif",

@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
+import { 
+  IconCalendar, 
+  IconMapPin, 
+  IconUser, 
+  IconPlus, 
+  IconArrowRight 
+} from "../components/Icons";
 
 function Events() {
   const [events, setEvents] = useState([]);
@@ -8,7 +15,6 @@ function Events() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Fetch events from our new backend endpoint!
     api.get("events/")
       .then(res => {
         setEvents(res.data);
@@ -21,78 +27,149 @@ function Events() {
   }, []);
 
   return (
-    <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "40px 32px" }}>
-      {/* Header Section with Host Button */}
-      <div className="animate-fadeUp" style={{ marginBottom: "32px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <div className="page">
+      {/* Header Section */}
+      <div style={{ 
+        marginBottom: "32px", 
+        display: "flex", 
+        justifyContent: "space-between", 
+        alignItems: "flex-end",
+        borderBottom: "1px solid var(--border)",
+        paddingBottom: "20px"
+      }}>
         <div>
-          <div className="section-label">DISCOVER</div>
-          <h1 style={{ fontSize: "32px", fontWeight: 800 }}>Upcoming Events</h1>
-          <p style={{ color: "var(--dim)", fontSize: "15px", marginTop: "8px" }}>
-            Find events and start networking before they begin.
+          <div className="section-meta">CALENDAR & DIRECTORY</div>
+          <h1 style={{ fontSize: "28px", margin: "0 0 6px 0" }}>
+            Campus Events
+          </h1>
+          <p style={{ color: "var(--muted)", fontSize: "14px", margin: 0 }}>
+            Academic lectures, seminars, and student gatherings.
           </p>
         </div>
         <button 
           onClick={() => navigate("/events/create")} 
-          style={{ 
-            padding: "12px 24px", 
-            borderRadius: "10px", 
-            border: "none", 
-            background: "var(--blue)", 
-            color: "white", 
-            fontWeight: 600, 
-            cursor: "pointer",
-            fontSize: "14px"
-          }}
+          className="btn btn-primary"
         >
-          + Host an Event
+          <IconPlus size={14} />
+          Host an Event
         </button>
       </div>
 
       {loading ? (
-        <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
-          <div className="spinner" />
-        </div>
-      ) : events.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "60px 0", background: "var(--surface)", borderRadius: "20px", border: "1px solid var(--border)" }}>
-          <div style={{ fontSize: "48px", marginBottom: "16px" }}>📅</div>
-          <h3 style={{ fontSize: "18px", marginBottom: "8px" }}>No events found</h3>
-          <p style={{ color: "var(--dim)", fontSize: "14px" }}>Check back later or be the first to host one!</p>
-        </div>
-      ) : (
-        <div className="animate-fadeUp-1" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "20px" }}>
-          {events.map((event) => (
-            <div key={event.id} style={{
-              background: "var(--surface)", border: "1px solid var(--border)",
-              borderRadius: "16px", padding: "24px", transition: "all 0.2s",
-              cursor: "pointer", display: "flex", flexDirection: "column"
-            }}
-            onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.borderColor = "var(--blue)"; }}
-            onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.borderColor = "var(--border)"; }}
-            onClick={() => navigate(`/events/${event.id}/lobby`)}>
-              
-              <h2 style={{ fontSize: "18px", fontWeight: 700, marginBottom: "8px" }}>{event.title}</h2>
-              
-              <div style={{ fontSize: "13px", color: "var(--dim)", marginBottom: "16px", display: "flex", flexDirection: "column", gap: "6px" }}>
-                <span>📅 {new Date(event.event_date).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' })}</span>
-                <span>📍 {event.location || "TBA"}</span>
-                <span>👤 Organized by @{event.organizer_username || "Admin"}</span>
-              </div>
-              
-              <p style={{ fontSize: "14px", color: "var(--muted)", marginBottom: "24px", flexGrow: 1, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-                {event.description}
-              </p>
-              
-              <button style={{
-                width: "100%", padding: "10px", background: "var(--surface2)",
-                color: "var(--blue)", border: "none", borderRadius: "8px",
-                fontWeight: 600, fontSize: "13px", transition: "background 0.2s"
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = "var(--surface3)"}
-              onMouseLeave={e => e.currentTarget.style.background = "var(--surface2)"}>
-                Enter Lobby →
-              </button>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "16px" }}>
+          {[1, 2, 3].map(i => (
+            <div key={i} className="card" style={{ height: "220px" }}>
+              <div className="skeleton" style={{ height: "18px", width: "60%", marginBottom: "16px" }} />
+              <div className="skeleton" style={{ height: "14px", width: "40%", marginBottom: "10px" }} />
+              <div className="skeleton" style={{ height: "14px", width: "50%", marginBottom: "20px" }} />
+              <div className="skeleton" style={{ height: "40px", width: "100%" }} />
             </div>
           ))}
+        </div>
+      ) : events.length === 0 ? (
+        <div className="card" style={{ textAlign: "center", padding: "48px 24px" }}>
+          <div style={{ color: "var(--muted)", marginBottom: "12px" }}>
+            <IconCalendar size={32} />
+          </div>
+          <h3 style={{ fontSize: "17px", marginBottom: "6px" }}>No events scheduled</h3>
+          <p style={{ color: "var(--muted)", fontSize: "13px", marginBottom: "20px", maxWidth: "400px", margin: "0 auto 20px" }}>
+            There are currently no upcoming events listed for your campus. Be the first to organize a gathering.
+          </p>
+          <button 
+            onClick={() => navigate("/events/create")} 
+            className="btn btn-secondary"
+          >
+            Create First Event
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "16px" }}>
+          {events.map((event) => {
+            const dateObj = event.event_date ? new Date(event.event_date) : null;
+            return (
+              <div 
+                key={event.id} 
+                className="card"
+                style={{
+                  display: "flex", 
+                  flexDirection: "column",
+                  cursor: "pointer",
+                  transition: "border-color 0.15s ease",
+                  padding: "20px"
+                }}
+                onMouseEnter={e => e.currentTarget.style.borderColor = "var(--muted)"}
+                onMouseLeave={e => e.currentTarget.style.borderColor = "var(--border)"}
+                onClick={() => navigate(`/events/${event.id}`)}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
+                  <h2 style={{ fontSize: "17px", margin: 0, color: "var(--text)" }}>
+                    {event.title}
+                  </h2>
+                  {dateObj && (
+                    <span className="badge" style={{ color: "var(--secondary)" }}>
+                      {dateObj.toLocaleDateString([], { month: "short", day: "numeric" })}
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ 
+                  fontSize: "12px", 
+                  color: "var(--muted)", 
+                  marginBottom: "16px", 
+                  display: "flex", 
+                  flexDirection: "column", 
+                  gap: "6px" 
+                }}>
+                  {dateObj && (
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <IconCalendar size={13} />
+                      <span>{dateObj.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                    </div>
+                  )}
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <IconMapPin size={13} />
+                    <span>{event.location || "Location to be announced"}</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <IconUser size={13} />
+                    <span>Organized by @{event.organizer_username || "Campus Host"}</span>
+                  </div>
+                </div>
+
+                {event.description && (
+                  <p style={{ 
+                    fontSize: "13px", 
+                    color: "var(--muted)", 
+                    marginBottom: "20px", 
+                    flexGrow: 1, 
+                    display: "-webkit-box", 
+                    WebkitLineClamp: 3, 
+                    WebkitBoxOrient: "vertical", 
+                    overflow: "hidden",
+                    lineHeight: 1.5
+                  }}>
+                    {event.description}
+                  </p>
+                )}
+
+                <div style={{ 
+                  display: "flex", 
+                  justifyContent: "space-between", 
+                  alignItems: "center", 
+                  paddingTop: "12px", 
+                  borderTop: "1px solid var(--border)",
+                  marginTop: "auto"
+                }}>
+                  <span style={{ fontSize: "12px", color: "var(--muted)" }}>
+                    Networking lobby open
+                  </span>
+                  <span style={{ fontSize: "12px", fontWeight: 500, color: "var(--text)", display: "flex", alignItems: "center", gap: "4px" }}>
+                    Enter Lobby <IconArrowRight size={12} />
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

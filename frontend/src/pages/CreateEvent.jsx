@@ -1,6 +1,8 @@
 import { useState } from "react";
 import api from "../api/axios";
 import "./CreateEvent.css";
+import Button from "../components/Button";
+import NavButton from "../components/NavButton";
 
 // Step Component Imports
 import BasicInfoStep from "../components/event-steps/BasicInfoStep";
@@ -106,19 +108,24 @@ function CreateEvent() {
 
         <div className="event-nav-actions">
           {step > 1 ? (
-            <button className="btn-prev" onClick={() => setStep(step - 1)}>
+            <NavButton direction="left" onClick={() => setStep(step - 1)}>
               Back
-            </button>
+            </NavButton>
           ) : <div />}
 
           {step < 16 ? (
-            <button className="btn-next" onClick={() => setStep(step + 1)}>
+            <NavButton direction="right" onClick={() => setStep(step + 1)}>
               Next Step
-            </button>
+            </NavButton>
           ) : (
-            <button className="btn-submit" onClick={handleSubmit} disabled={loading}>
+            <Button
+              variant="primary"
+              loading={loading}
+              disabled={loading}
+              onClick={handleSubmit}
+            >
               {loading ? "Publishing..." : "Publish Event"}
-            </button>
+            </Button>
           )}
         </div>
       </div>

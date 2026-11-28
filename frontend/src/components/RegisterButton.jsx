@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../api/axios";
+import Button from "./Button";
+import { IconCheck } from "./Icons";
 
 function RegisterButton({ eventId }) {
   const [isRegistered, setIsRegistered] = useState(false);
@@ -30,22 +32,20 @@ function RegisterButton({ eventId }) {
   };
 
   return (
-    <button 
+    <Button
+      variant={isRegistered ? "secondary" : "primary"}
+      loading={loading}
       onClick={toggleRegistration}
-      disabled={loading}
-      style={{
-        padding: "12px 24px",
-        borderRadius: "10px",
-        border: isRegistered ? "1px solid var(--border)" : "none",
-        background: isRegistered ? "transparent" : "var(--blue)",
-        color: isRegistered ? "var(--text)" : "white",
-        cursor: "pointer",
-        fontWeight: 600,
-        transition: "all 0.2s"
-      }}
     >
-      {loading ? "..." : isRegistered ? "Registered ✓" : "Register Now"}
-    </button>
+      {isRegistered ? (
+        <>
+          <IconCheck size={16} />
+          Registered
+        </>
+      ) : (
+        "Register Now"
+      )}
+    </Button>
   );
 }
 

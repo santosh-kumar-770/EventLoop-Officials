@@ -42,13 +42,15 @@ function ImageCropper({ imageSrc, aspect, onCropComplete, onCancel }) {
       <div style={{ marginTop: "20px", display: "flex", gap: "16px", background: "var(--surface)", padding: "16px", borderRadius: "12px" }}>
         <button 
           onClick={onCancel}
-          style={{ padding: "8px 16px", background: "transparent", color: "var(--dim)", border: "1px solid var(--border)", borderRadius: "8px", cursor: "pointer" }}
+          className="btn btn-ghost"
+          style={{ padding: "8px 16px", borderRadius: "8px", cursor: "pointer" }}
         >
           Cancel
         </button>
         <button 
           onClick={handleConfirm}
-          style={{ padding: "8px 24px", background: "var(--blue)", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}
+          className="btn btn-primary"
+          style={{ padding: "8px 24px", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}
         >
           Apply Crop
         </button>

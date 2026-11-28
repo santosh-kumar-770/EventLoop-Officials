@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import api from "../api/axios";
+import { IconBell, IconLogOut, IconUser } from "./Icons";
+import ThemeToggle from "./ThemeToggle";
 
 // Notification Bell Sub-component
 function NotificationBell() {
@@ -9,24 +11,17 @@ function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    fetchNotifications();
+    api.get("notifications/")
+      .then(res => setNotifications(res.data))
+      .catch(err => console.error("Failed to load notifications", err));
   }, []);
-
-  const fetchNotifications = async () => {
-    try {
-      const res = await api.get("notifications/");
-      setNotifications(res.data);
-    } catch (err) {
-      console.error("Failed to load notifications", err);
-    }
-  };
 
   const handleNotificationClick = async (id, targetUrl) => {
     try {
       await api.post(`notifications/${id}/read/`);
-      setNotifications(notifications.map(n => n.id === id ? { ...n, is_read: true } : n));
+      setNotifications((prev) => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
       if (targetUrl) {
-        window.location.href = targetUrl;
+        window.location.assign(targetUrl);
       }
     } catch (err) {
       console.error("Failed to mark notification read", err);
@@ -40,50 +35,88 @@ function NotificationBell() {
       <button 
         onClick={() => setIsOpen(!isOpen)} 
         style={{ 
-          background: "var(--surface2)", border: "1px solid var(--border)", 
-          padding: "8px 12px", borderRadius: "8px", cursor: "pointer", 
-          fontSize: "16px", display: "flex", alignItems: "center", position: "relative" 
+          background: "var(--surface-muted)", 
+          border: "1px solid var(--border)", 
+          padding: "8px 10px", 
+          borderRadius: "var(--radius-sm)", 
+          cursor: "pointer", 
+          color: unreadCount > 0 ? "var(--text)" : "var(--muted)",
+          display: "flex", 
+          alignItems: "center", 
+          position: "relative" 
         }}
+        aria-label="Notifications"
       >
-        🔔
+        <IconBell size={16} />
         {unreadCount > 0 && (
           <span style={{ 
-            position: "absolute", top: "-5px", right: "-5px", 
-            background: "#ef4444", color: "white", borderRadius: "50%", 
-            padding: "2px 6px", fontSize: "10px", fontWeight: "bold" 
-          }}>
-            {unreadCount}
-          </span>
+            position: "absolute", 
+            top: "5px", 
+            right: "5px", 
+            width: "6px", 
+            height: "6px", 
+            background: "var(--primary)", 
+            borderRadius: "50%" 
+          }} />
         )}
       </button>
 
       {isOpen && (
         <div style={{ 
-          position: "absolute", right: 0, marginTop: "8px", width: "320px", 
-          background: "var(--surface)", border: "1px solid var(--border)", 
-          boxShadow: "0 10px 25px rgba(0,0,0,0.2)", borderRadius: "12px", 
-          padding: "16px", zIndex: 1000, maxHeight: "400px", overflowY: "auto" 
+          position: "absolute", 
+          right: 0, 
+          marginTop: "8px", 
+          width: "320px", 
+          background: "var(--surface)", 
+          border: "1px solid var(--border)", 
+          boxShadow: "var(--shadow-md)", 
+          borderRadius: "var(--radius)", 
+          padding: "16px", 
+          zIndex: 1000, 
+          maxHeight: "400px", 
+          overflowY: "auto" 
         }}>
-          <h4 style={{ margin: "0 0 12px 0", fontSize: "15px", color: "white", borderBottom: "1px solid var(--border)", paddingBottom: "8px" }}>
-            Notifications
-          </h4>
+          <div style={{ 
+            display: "flex", 
+            justifyContent: "space-between", 
+            alignItems: "center", 
+            marginBottom: "12px", 
+            paddingBottom: "8px", 
+            borderBottom: "1px solid var(--border)" 
+          }}>
+            <h4 style={{ margin: 0, fontSize: "14px", fontFamily: "var(--font-serif)", color: "var(--text)" }}>
+              Notifications
+            </h4>
+            {unreadCount > 0 && (
+              <span className="badge" style={{ color: "var(--primary)" }}>
+                {unreadCount} unread
+              </span>
+            )}
+          </div>
+
           {notifications.length === 0 ? (
-            <p style={{ fontSize: "13px", color: "var(--dim)", textAlign: "center", margin: "20px 0" }}>No notifications yet.</p>
+            <p style={{ fontSize: "13px", color: "var(--muted)", textAlign: "center", margin: "24px 0" }}>
+              No notifications yet.
+            </p>
           ) : (
             notifications.map(n => (
               <div 
                 key={n.id} 
                 onClick={() => handleNotificationClick(n.id, n.target_url)}
                 style={{ 
-                  padding: "10px", marginBottom: "8px", borderRadius: "8px", 
-                  fontSize: "13px", cursor: "pointer", transition: "background 0.2s",
-                  background: n.is_read ? "transparent" : "var(--surface2)",
-                  color: n.is_read ? "var(--dim)" : "white",
-                  border: "1px solid var(--border)"
+                  padding: "10px 12px", 
+                  marginBottom: "6px", 
+                  borderRadius: "var(--radius-sm)", 
+                  fontSize: "13px", 
+                  cursor: "pointer", 
+                  background: n.is_read ? "transparent" : "var(--surface-muted)",
+                  color: n.is_read ? "var(--muted)" : "var(--text)",
+                  border: "1px solid",
+                  borderColor: n.is_read ? "transparent" : "var(--border)"
                 }}
               >
                 <div>{n.verb}</div>
-                <div style={{ fontSize: "10px", color: "var(--dim)", marginTop: "4px" }}>
+                <div style={{ fontSize: "11px", color: "var(--muted)", marginTop: "4px", fontFamily: "var(--font-mono)" }}>
                   {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </div>
               </div>
@@ -104,7 +137,9 @@ function Navbar() {
     if (token) {
       myId = jwtDecode(token).user_id;
     }
-  } catch (e) { }
+  } catch (err) {
+    console.error("Failed to decode token", err);
+  }
 
   const handleLogout = () => {
     localStorage.removeItem("access_token");
@@ -124,47 +159,72 @@ function Navbar() {
     <nav style={{
       background: "var(--surface)",
       borderBottom: "1px solid var(--border)",
-      padding: "16px 40px",
+      height: "56px",
       display: "flex",
-      justifyContent: "space-between",
       alignItems: "center",
+      justifyContent: "space-between",
+      padding: "0 24px",
       position: "sticky",
       top: 0,
-      zIndex: 100,
-      boxShadow: "0 4px 20px rgba(0,0,0,0.1)"
+      zIndex: 100
     }}>
-      {/* Logo */}
-      <Link to="/" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: "10px" }}>
+      {/* Brand */}
+      <Link to="/" style={{ display: "flex", alignItems: "center", gap: "10px" }}>
         <div style={{
-          display: "flex", alignItems: "center", justifyContent: "center", width: "32px", height: "32px",
-          borderRadius: "8px", background: "linear-gradient(135deg, var(--blue), var(--indigo))",
-          color: "white", fontWeight: "bold", fontSize: "16px"
+          width: "24px",
+          height: "24px",
+          border: "1px solid var(--border)",
+          borderRadius: "var(--radius-sm)",
+          background: "var(--surface-muted)",
+          color: "var(--text)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontFamily: "var(--font-serif)",
+          fontSize: "14px",
+          fontWeight: 600
         }}>
-          ⟳
+          U
         </div>
-        <span style={{ fontSize: "20px", fontWeight: 800, color: "white" }}>
-          Event<span style={{ color: "var(--blue)" }}>Loop</span>
+        <span style={{ 
+          fontFamily: "var(--font-serif)", 
+          fontSize: "17px", 
+          fontWeight: 500, 
+          color: "var(--text)", 
+          letterSpacing: "-0.01em" 
+        }}>
+          UniVoice
         </span>
       </Link>
 
       {/* Navigation Links */}
-      <div style={{ display: "flex", gap: "32px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "24px", height: "100%" }}>
         {navLinks.map((link) => {
           const isActive = location.pathname === link.path;
           return (
-            <Link key={link.name} to={link.path} style={{
-              textDecoration: "none",
-              fontSize: "14px",
-              fontWeight: isActive ? 700 : 500,
-              color: isActive ? "var(--blue)" : "var(--dim)",
-              transition: "color 0.2s",
-              position: "relative"
-            }}>
+            <Link 
+              key={link.name} 
+              to={link.path} 
+              style={{
+                fontSize: "13px",
+                fontWeight: isActive ? 500 : 400,
+                color: isActive ? "var(--text)" : "var(--muted)",
+                display: "flex",
+                alignItems: "center",
+                height: "100%",
+                position: "relative",
+                padding: "0 4px"
+              }}
+            >
               {link.name}
               {isActive && (
                 <div style={{
-                  position: "absolute", bottom: "-22px", left: 0, right: 0,
-                  height: "3px", background: "var(--blue)", borderRadius: "3px 3px 0 0"
+                  position: "absolute", 
+                  bottom: "-1px", 
+                  left: 0, 
+                  right: 0,
+                  height: "2px", 
+                  background: "var(--primary)"
                 }} />
               )}
             </Link>
@@ -172,31 +232,29 @@ function Navbar() {
         })}
       </div>
 
-      {/* Right Side Actions: Notification Bell + Profile + Logout */}
-      <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-        {/* Notification Bell Component */}
+      {/* Actions */}
+      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <ThemeToggle />
         <NotificationBell />
 
         {myId && (
-          <button onClick={() => navigate(`/profile/${myId}`)} style={{
-            background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--blue)",
-            padding: "8px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600,
-            cursor: "pointer", transition: "all 0.2s"
-          }}
-            onMouseEnter={e => { e.currentTarget.style.background = "var(--surface3)"; }}
-            onMouseLeave={e => { e.currentTarget.style.background = "var(--surface2)"; }}>
-            My Profile
+          <button 
+            onClick={() => navigate(`/profile/${myId}`)} 
+            className="btn btn-secondary" 
+            style={{ height: "32px", padding: "0 12px", fontSize: "13px" }}
+          >
+            <IconUser size={14} />
+            Profile
           </button>
         )}
 
-        <button onClick={handleLogout} style={{
-          background: "transparent", border: "1px solid var(--border)", color: "var(--dim)",
-          padding: "8px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600,
-          cursor: "pointer", transition: "all 0.2s"
-        }}
-          onMouseEnter={e => { e.currentTarget.style.color = "var(--red)"; e.currentTarget.style.borderColor = "var(--red)"; }}
-          onMouseLeave={e => { e.currentTarget.style.color = "var(--dim)"; e.currentTarget.style.borderColor = "var(--border)"; }}>
-          Log Out
+        <button 
+          onClick={handleLogout} 
+          className="btn btn-ghost" 
+          style={{ height: "32px", padding: "0 10px", fontSize: "13px" }}
+          title="Log Out"
+        >
+          <IconLogOut size={14} />
         </button>
       </div>
     </nav>
