@@ -158,8 +158,11 @@ def event_attendees(request, event_id):
             "tagline": event.tagline,
             "description": event.description,
             "category": event.category,
+            "cover_image_url": event.cover_image_url or "",
             "start_date": event.start_date,
             "end_date": event.end_date,
+            "registration_opens": event.registration_opens,
+            "registration_closes": event.registration_closes,
             # "event_date" and "location" are kept only so the existing
             # frontend keeps working. The model no longer has
             # event_date / location / capacity fields (removed in
@@ -167,11 +170,25 @@ def event_attendees(request, event_id):
             "event_date": event.start_date,
             "location_data": event.location_data or {},
             "location": _location_label(event.location_data),
+            # Full sections for the event details page. These were
+            # already saved by the host form, but this response did
+            # not send them, so the page could not show them.
+            "schedule": event.schedule or [],
+            "speakers": event.speakers or [],
+            "prizes": event.prizes or [],
+            "resources": event.resources or [],
+            "eligibility": event.eligibility or {},
+            "custom_registration_form": event.custom_registration_form or [],
             "is_public": event.is_public,
             "organizer_username": event.organizer.username if event.organizer else "",
+            "created_at": event.created_at,
         },
         "total_attendees": len(attendees),
         "attendees": attendees,
+        # Lets the event page show the correct button straight away:
+        # Register, Registered, or "You are hosting this event".
+        "is_registered": any(a["id"] == request.user.id for a in attendees),
+        "is_host": event.organizer_id == request.user.id,
     })
 
 

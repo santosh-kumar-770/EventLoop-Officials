@@ -55,6 +55,12 @@ function CreateEvent() {
     tagline: "",
     description: "",
     category: "Hackathon",
+    // Shown as the cover image at the top of the event page.
+    // Optional: leave blank and UniVoice shows a designed placeholder.
+    cover_image_url: "",
+    // 0 means Free. Shown on the event page; UniVoice does not
+    // collect payment yet, so the host must explain how to pay.
+    registration_fee: "",
     start_date: "",
     end_date: "",
     // New (optional): registration window. The backend already had
@@ -108,6 +114,7 @@ function CreateEvent() {
       tagline: formData.tagline,
       description: formData.description,
       category: formData.category,
+      cover_image_url: formData.cover_image_url.trim(),
       start_date: formData.start_date || null,
       end_date: formData.end_date || null,
       registration_opens: formData.registration_opens || null,
@@ -129,6 +136,7 @@ function CreateEvent() {
         skills: formData.skills,
         registration_required: formData.registration_required,
         max_participants: toNumberOrNull(formData.max_participants),
+        registration_fee: toNumberOrNull(formData.registration_fee) || 0,
         min_age: toNumberOrNull(formData.min_age),
         language: formData.language || "",
         what_to_bring: formData.what_to_bring || "",
@@ -184,11 +192,54 @@ function CreateEvent() {
         </div>
 
         <div className="form-step-content">
-          <Section title="Basic info">
+          <Section
+            title="Basic info"
+            hint="Title, tagline and category appear at the top of the event page."
+          >
             <BasicInfoStep data={formData} update={setFormData} />
+
+            <label>Cover image link (optional)</label>
+            <input
+              type="url"
+              placeholder="https://example.com/event-cover.jpg"
+              value={formData.cover_image_url || ""}
+              onChange={(e) => setField("cover_image_url", e.target.value)}
+            />
+            {formData.cover_image_url.trim() ? (
+              <img
+                src={formData.cover_image_url.trim()}
+                alt="Event cover preview"
+                style={{
+                  width: "100%",
+                  aspectRatio: "2 / 1",
+                  objectFit: "cover",
+                  borderRadius: "10px",
+                  border: "1px solid var(--border)",
+                }}
+              />
+            ) : (
+              <p className="create-event-hint">
+                No cover link? UniVoice will show a clean placeholder
+                with your event title instead.
+              </p>
+            )}
+
+            <label>Registration fee in rupees (0 = Free)</label>
+            <input
+              type="number"
+              min="0"
+              placeholder="0"
+              value={formData.registration_fee || ""}
+              onChange={(e) => setField("registration_fee", e.target.value)}
+            />
+            <p className="create-event-hint">
+              This price is shown on the event page. UniVoice does not
+              collect payment yet, so if you charge a fee, explain in
+              the description how attendees should pay.
+            </p>
           </Section>
 
-          <Section title="Date & time">
+          <Section title="Date & time" hint="Date, timezone and registration closing date are shown next to the Register button.">
             <DateTimeStep data={formData} update={setFormData} />
 
             <label>Timezone</label>
@@ -221,7 +272,7 @@ function CreateEvent() {
             />
           </Section>
 
-          <Section title="Location">
+          <Section title="Location" hint="Venue and city are public. The meeting link is shared only after registration.">
             <LocationStep data={formData} update={setFormData} />
 
             <label>City (optional)</label>
@@ -233,11 +284,11 @@ function CreateEvent() {
             />
           </Section>
 
-          <Section title="Organizer">
+          <Section title="Organizer" hint="This becomes the Hosted by card on the event page.">
             <OrganizerStep data={formData} update={setFormData} />
           </Section>
 
-          <Section title="Registration & who can join">
+          <Section title="Registration & who can join" hint="Maximum participants is used to show seats left and Event full.">
             <RegistrationStep data={formData} update={setFormData} />
             <EligibilityStep data={formData} update={setFormData} />
 
@@ -282,19 +333,19 @@ function CreateEvent() {
             </div>
           </Section>
 
-          <Section title="Schedule">
+          <Section title="Schedule" hint="Shown as a timeline on the event page. Leave empty to hide it.">
             <ScheduleStep data={formData} update={setFormData} />
           </Section>
 
-          <Section title="Speakers & mentors">
+          <Section title="Speakers & mentors" hint="Shown as people cards on the event page. Leave empty to hide it.">
             <SpeakersStep data={formData} update={setFormData} />
           </Section>
 
-          <Section title="Prizes & rewards">
+          <Section title="Prizes & rewards" hint="Shown on the event page. Leave empty to hide it.">
             <PrizesStep data={formData} update={setFormData} />
           </Section>
 
-          <Section title="Links & resources">
+          <Section title="Links & resources" hint="Shown as Links & resources on the event page.">
             <ResourcesStep data={formData} update={setFormData} />
 
             <label>Event website / more info (optional)</label>
