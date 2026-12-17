@@ -10,6 +10,15 @@ from apps.registrations.models import EventRegistration
 from .models import Event
 from .serializers import EventSerializer
 
+
+def _location_label(location_data):
+    """Turn the stored location_data dict into the short text the
+    frontend already shows, e.g. a venue name or a meeting link."""
+    if not isinstance(location_data, dict):
+        return ""
+    return location_data.get("venue") or location_data.get("link") or ""
+
+
 # --------------------------------
 # List All Events
 # --------------------------------
@@ -17,13 +26,30 @@ from .serializers import EventSerializer
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def list_events(request):
-    page = int(request.GET.get("page", 1))
-    limit = int(request.GET.get("limit", 10))
+    try:
+        page = int(request.GET.get("page", 1))
+        limit = int(request.GET.get("limit", 10))
+    except (TypeError, ValueError):
+        page, limit = 1, 10
+    if page < 1:
+        page = 1
+    if limit < 1:
+        limit = 10
     start = (page - 1) * limit
     end = start + limit
-    events = Event.objects.all()[start:end]
+    events = Event.objects.select_related("organizer").all()[start:end]
     serializer = EventSerializer(events, many=True)
-    return Response(serializer.data)
+    # The serializer does not include these, but Events.jsx /
+    # Dashboard.jsx already read them, so add them here instead of
+    # changing the model or the serializer.
+    data = []
+    for event, item in zip(events, serializer.data):
+        item = dict(item)
+        item["organizer_username"] = event.organizer.username if event.organizer else ""
+        item["event_date"] = event.start_date
+        item["location"] = _location_label(event.location_data)
+        data.append(item)
+    return Response(data)
 
 
 # --------------------------------
@@ -33,14 +59,20 @@ def list_events(request):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def create_event(request):
-    # Check if the user's category allows hosting
-    if request.user.role not in ['host', 'admin']:
-        return Response(
-            {"error": "You do not have permission to host events. Please apply for host status."}, 
-            status=status.HTTP_403_FORBIDDEN
-        )
-    
-    serializer = EventSerializer(data=request.data)
+    # V1 decision (2026-12-02): any logged-in user can host an event.
+    # Do NOT check request.user.role here: User has no "role"
+    # attribute (role lives on Profile, default "standard"), so that
+    # check crashed with an AttributeError before anything was saved.
+    # Host/admin settings will be revisited after V1.
+    data = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
+    # Empty date strings ("") are not valid datetimes. The model
+    # allows these fields to be empty, so turn "" into None instead
+    # of letting the serializer reject the whole submit.
+    for field in ("start_date", "end_date", "registration_opens", "registration_closes"):
+        if data.get(field) == "":
+            data[field] = None
+
+    serializer = EventSerializer(data=data)
     if serializer.is_valid():
         serializer.save(organizer=request.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -57,12 +89,12 @@ def register_event(request):
     event_id = request.data.get("event")
     if not event_id:
         return Response({"error": "Event ID required"}, status=status.HTTP_400_BAD_REQUEST)
-    
+
     event = get_object_or_404(Event, id=event_id)
-    
+
     if EventRegistration.objects.filter(user=request.user, event=event).exists():
         return Response({"message": "Already registered for this event"}, status=status.HTTP_400_BAD_REQUEST)
-    
+
     EventRegistration.objects.create(user=request.user, event=event)
     return Response({"message": "Registered successfully"}, status=status.HTTP_201_CREATED)
 
@@ -123,10 +155,20 @@ def event_attendees(request, event_id):
         "event": {
             "id": event.id,
             "title": event.title,
+            "tagline": event.tagline,
             "description": event.description,
-            "location": event.location,
-            "event_date": event.event_date,
-            "capacity": event.capacity,
+            "category": event.category,
+            "start_date": event.start_date,
+            "end_date": event.end_date,
+            # "event_date" and "location" are kept only so the existing
+            # frontend keeps working. The model no longer has
+            # event_date / location / capacity fields (removed in
+            # migration 0002), so reading them here used to crash.
+            "event_date": event.start_date,
+            "location_data": event.location_data or {},
+            "location": _location_label(event.location_data),
+            "is_public": event.is_public,
+            "organizer_username": event.organizer.username if event.organizer else "",
         },
         "total_attendees": len(attendees),
         "attendees": attendees,
@@ -150,7 +192,7 @@ def recommended_events(request):
             connection_ids.append(conn.receiver.id)
         else:
             connection_ids.append(conn.sender.id)
-            
+
     registrations = EventRegistration.objects.filter(user_id__in=connection_ids)
     events = []
     for reg in registrations:
@@ -170,11 +212,20 @@ def event_lobby_data(request, event_id):
     # Get all users registered for this event
     registrations = EventRegistration.objects.filter(event=event)
     attendees = [
-        {"id": reg.user.id, "username": reg.user.username} 
+        {"id": reg.user.id, "username": reg.user.username}
         for reg in registrations
     ]
-    
+
     return Response({
-        "event": {"title": event.title, "description": event.description, "date": event.event_date},
+        "event": {
+            "title": event.title,
+            "description": event.description,
+            # The model has start_date, not event_date (removed in
+            # migration 0002). Keep "date" so old callers keep working.
+            "date": event.start_date,
+            "start_date": event.start_date,
+            "location_data": event.location_data or {},
+            "location": _location_label(event.location_data),
+        },
         "attendees": attendees
     })
