@@ -1,23 +1,22 @@
 import os
-
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
-
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
-
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
-
 from apps.users.models import Profile
-
 from .serializers import RegisterSerializer, LoginSerializer
 from .services import AuthenticationService
+from .services import AuthenticationService
 
+def _onboarding_completed(user):
+    profile, _ = Profile.objects.get_or_create(user=user)
+    return profile.onboarding_completed
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
@@ -121,6 +120,7 @@ def login_user(request):
                 "username": user.username,
                 "email": user.email,
             },
+            "onboarding_completed": _onboarding_completed(user),
             "message": "Login successful.",
         }
     )
@@ -234,6 +234,7 @@ def google_login(request):
                 "username": user.username,
                 "email": user.email,
             },
+            "onboarding_completed": _onboarding_completed(user),
             "message": "Google login successful.",
         }
     )

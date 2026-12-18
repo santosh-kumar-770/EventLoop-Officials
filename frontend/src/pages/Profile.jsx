@@ -51,6 +51,24 @@ function Profile() {
 
   const { profile } = data;
 
+  const lookingForLabels = {
+    travel_buddies: "Travel buddies",
+    networking: "Networking",
+    co_founder: "Co-founder",
+    job_internship: "Job / internship",
+    friends_at_events: "Friends at events",
+  };
+  const lookingForText = (profile.looking_for || "")
+    .split(",")
+    .map((v) => lookingForLabels[v.trim()] || v.trim())
+    .filter(Boolean)
+    .join(", ");
+  const subtitle = [
+    profile.headline || profile.major,
+    profile.organization || profile.college,
+    profile.city,
+  ].filter(Boolean).join(" • ");
+
   return (
     <div style={{ maxWidth: "800px", margin: "0 auto", paddingBottom: "40px" }}>
 
@@ -85,10 +103,15 @@ function Profile() {
 
             {/* FIX APPLIED HERE: Added marginTop to slide text down */}
             <div style={{ marginTop: "32px" }}>
-              <h1 style={{ fontSize: "28px", fontWeight: 800, margin: 0 }}>@{data.username}</h1>
-              <p style={{ color: "var(--muted)", margin: "4px 0 0 0", fontSize: "14px" }}>
-                {profile.major || "Undeclared"} • {profile.college || "University"}
-              </p>
+              <h1 style={{ fontSize: "28px", fontWeight: 800, margin: 0 }}>{profile.full_name || `@${data.username}`}</h1>
+              {profile.full_name && (
+                <p style={{ color: "var(--muted)", margin: "2px 0 0 0", fontSize: "13px" }}>@{data.username}</p>
+              )}
+              {subtitle && (
+                <p style={{ color: "var(--muted)", margin: "4px 0 0 0", fontSize: "14px" }}>
+                  {subtitle}
+                </p>
+              )}
             </div>
           </div>
 
@@ -134,11 +157,23 @@ function Profile() {
                 {renderTags(profile.skills)}
               </div>
             </div>
-            <div>
+            <div style={{ marginBottom: "24px" }}>
               <h3 style={{ fontSize: "16px", fontWeight: 700, marginBottom: "12px" }}>Interests</h3>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                 {renderTags(profile.interests)}
               </div>
+            </div>
+            <div>
+              <h3 style={{ fontSize: "16px", fontWeight: 700, marginBottom: "12px" }}>Looking for</h3>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                {renderTags(lookingForText)}
+              </div>
+              {(profile.linkedin || profile.twitter) && (
+                <div style={{ display: "flex", gap: "14px", marginTop: "18px", fontSize: "13px", fontWeight: 600 }}>
+                  {profile.linkedin && <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}
+                  {profile.twitter && <a href={profile.twitter} target="_blank" rel="noreferrer">Twitter / X</a>}
+                </div>
+              )}
             </div>
           </div>
         </div>

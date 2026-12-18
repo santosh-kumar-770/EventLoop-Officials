@@ -34,7 +34,7 @@ function Register() {
       const res = await api.post("auth/google/", { token: credentialResponse.credential });
       localStorage.setItem("access_token", res.data.access);
       localStorage.setItem("refresh_token", res.data.refresh);
-      navigate("/");
+      navigate(res.data.onboarding_completed ? "/" : "/welcome");;
     } catch (err) {
       setError(err.response?.data?.error || "Google sign-up failed");
     }

@@ -33,7 +33,7 @@ function Login() {
       localStorage.setItem("access_token", res.data.access);
       localStorage.setItem("refresh_token", res.data.refresh);
 
-      navigate("/");
+      navigate(res.data.onboarding_completed ? "/" : "/welcome");;
     } catch (err) {
       const errorMsg =
         err.response?.data?.error || "Invalid email or password";
